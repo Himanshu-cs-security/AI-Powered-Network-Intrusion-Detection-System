@@ -1,0 +1,316 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="showTab('dashboard')">Dashboard</button>
+  <button class="tab" onclick="showTab('simulate')">Simulate Attack</button>
+  <button class="tab" onclick="showTab('guide')">Step-by-Step Guide</button>
+  <button class="tab" onclick="showTab('about')">How It Works</button>
+</div>
+
+<!-- DASHBOARD TAB -->
+<div id="tab-dashboard" class="tab-content active">
+  <div class="stats-grid">
+    <div class="stat-box blue">
+      <div class="stat-val" id="stat-packets">0</div>
+      <div class="stat-label">Packets Analyzed</div>
+    </div>
+    <div class="stat-box red">
+      <div class="stat-val" id="stat-threats">0</div>
+      <div class="stat-label">Threats Detected</div>
+    </div>
+    <div class="stat-box yellow">
+      <div class="stat-val" id="stat-alerts">0</div>
+      <div class="stat-label">Active Alerts</div>
+    </div>
+    <div class="stat-box green">
+      <div class="stat-val" id="stat-blocked">0</div>
+      <div class="stat-label">Blocked IPs</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <div class="card-title">Live Network Map</div>
+        <div class="network-map" id="networkMap">
+          <canvas id="netCanvas"></canvas>
+          <div class="node center" style="left:50%;top:50%;transform:translate(-50%,-50%)" id="centerNode">
+            <div class="node-icon">🛡</div>
+            <span class="node-label">NIDS Core</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Attack Type Distribution</div>
+        <div class="chart-bar-wrap" id="chartBars">
+            <div class="chart-bar-row">
+                <span class="chart-bar-label">DDoS / DoS</span>
+                <div class="chart-bar-track">
+                  <div class="chart-bar-fill" id="bar-dos" style="width:0%;background:#ff444420;border-right:2px solid #ff4444"></div>
+                </div>
+                <span class="chart-bar-count" style="color:#ff4444" id="count-dos">0</span>
+            </div>
+            <div class="chart-bar-row">
+                <span class="chart-bar-label">Port Scan</span>
+                <div class="chart-bar-track">
+                  <div class="chart-bar-fill" id="bar-scan" style="width:0%;background:#ffaa0020;border-right:2px solid #ffaa00"></div>
+                </div>
+                <span class="chart-bar-count" style="color:#ffaa00" id="count-scan">0</span>
+            </div>
+            <div class="chart-bar-row">
+                <span class="chart-bar-label">Botnet C2</span>
+                <div class="chart-bar-track">
+                  <div class="chart-bar-fill" id="bar-botnet" style="width:0%;background:#00d4ff20;border-right:2px solid #00d4ff"></div>
+                </div>
+                <span class="chart-bar-count" style="color:#00d4ff" id="count-botnet">0</span>
+            </div>
+            <div class="chart-bar-row">
+                <span class="chart-bar-label">Normal Traffic</span>
+                <div class="chart-bar-track">
+                  <div class="chart-bar-fill" id="bar-normal" style="width:0%;background:#00ff8820;border-right:2px solid #00ff88"></div>
+                </div>
+                <span class="chart-bar-count" style="color:#00ff88" id="count-normal">0</span>
+            </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-title">Live Alert Feed</div>
+        <div class="alert-feed" id="alertFeed"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Recent Traffic Log</div>
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Source IP</th>
+              <th>Dest</th>
+              <th>Proto</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="trafficLog"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SIMULATE TAB -->
+<div id="tab-simulate" class="tab-content">
+  <div class="card">
+    <div class="card-title">Attack Simulation Engine</div>
+    <p style="color:var(--text-dim);font-size:13px;margin-bottom:24px;">Simulate different types of network attacks to see how the NIDS detects and responds to threats in real-time.</p>
+
+    <div class="control-grid">
+      <div>
+        <div class="input-group">
+          <label class="input-label">Source IP Address</label>
+          <input class="input-field" id="simSrcIP" value="192.168.1.105" type="text" />
+        </div>
+        <div class="input-group">
+          <label class="input-label">Destination IP</label>
+          <input class="input-field" id="simDstIP" value="10.0.0.1" type="text" />
+        </div>
+        <div class="input-group">
+          <label class="input-label">Attack Type</label>
+          <select class="input-field" id="simAttackType">
+            <option value="Port Scan">Port Scan (Reconnaissance)</option>
+            <option value="SYN Flood">DDoS (SYN Flood)</option>
+            <option value="Botnet C2">Botnet C2</option>
+            <option value="Data Exfiltration">Data Exfiltration</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <div class="input-group">
+          <label class="input-label">Packet Count</label>
+          <input class="input-field" id="simPktCount" value="50" type="number" />
+        </div>
+        <div class="input-group">
+          <label class="input-label">Protocol</label>
+          <select class="input-field" id="simProtocol">
+            <option value="TCP">TCP</option>
+            <option value="UDP">UDP</option>
+            <option value="ICMP">ICMP</option>
+            <option value="HTTP">HTTP</option>
+          </select>
+        </div>
+        <div class="input-group">
+            <label class="input-label">Intensity</label>
+            <select class="input-field" id="simIntensity">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;">
+      <button class="btn btn-primary" onclick="window.triggerSimulation()">▶ Run Simulation</button>
+      <button class="btn btn-danger" onclick="document.getElementById('simResult').innerHTML=''">✕ Clear Results</button>
+    </div>
+
+    <div class="result-box" id="simResult">
+      <div style="color:var(--text-dim);font-family:var(--mono);font-size:12px;">
+        Select parameters above and click Run Simulation to trigger the Python ML Engine...
+      </div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Extracted Network Features</div>
+      <table class="log-table" id="featureTable">
+        <thead><tr><th>Feature</th><th>Value</th><th>Type</th></tr></thead>
+        <tbody><tr><td colspan="3" style="color:var(--text-dim)">Run a simulation to analyze specific packets.</td></tr></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">ML Classification Details</div>
+      <div id="mlResult" style="font-family:var(--mono);font-size:13px;color:var(--text-dim);line-height:1.6;">
+        Awaiting traffic data for classification...
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GUIDE TAB -->
+<div id="tab-guide" class="tab-content">
+  <div class="card">
+    <div class="card-title">User Guide & Setup Instructions</div>
+    <p style="color:var(--text-dim);font-size:14px;margin-bottom:30px;">Complete step-by-step tutorial on how NetGuard is running and how the ML models protect your traffic.</p>
+  </div>
+
+  <div class="guide-steps">
+
+    <div class="guide-step">
+      <div class="step-title">Step 1 — Real-Time Monitoring</div>
+      <div class="step-desc">The dashboard automatically plots active TCP bindings. In a real environment, packets fly through the ML layer using `scapy` interfaces before reaching the host OS.</div>
+      <div class="code-block">
+<span class="comment"># packet_sniffer.py</span>
+<span class="keyword">from</span> scapy.all <span class="keyword">import</span> sniff
+<span class="keyword">def</span> <span class="func">packet_callback</span>(packet):
+    <span class="keyword">if</span> IP <span class="keyword">in</span> packet:
+        features = extract_cicids2017_features(packet)
+        prediction = ml_model.predict(features)
+        <span class="keyword">if</span> prediction == <span class="string">'attack'</span>:
+            <span class="func">block_ip</span>(packet[IP].src)
+      </div>
+    </div>
+
+    <div class="guide-step">
+      <div class="step-title">Step 2 — Hybrid AI Architecture</div>
+      <div class="step-desc">NetGuard combines static Threat Intelligence rules with Isolation Forest Anomaly Detection.</div>
+      <div class="code-block">
+<span class="comment"># ml_engine.py</span>
+<span class="keyword">import</span> pandas <span class="keyword">as</span> pd
+<span class="keyword">from</span> sklearn.ensemble <span class="keyword">import</span> IsolationForest
+
+model = IsolationForest(contamination=0.01)
+model.<span class="func">fit</span>(baseline_normal_traffic)
+
+<span class="comment"># If anomaly score is negative, it's flagged by AI</span>
+score = model.<span class="func">decision_function</span>(new_packet)
+      </div>
+    </div>
+
+    <div class="guide-step">
+      <div class="step-title">Step 3 — Run Live Simulations</div>
+      <div class="step-desc">Use the "Simulate Attack" tab to inject traffic directly into the detection pipeline to verify that your rules and ML models are actively blocking.</div>
+      <div class="code-block">
+<span class="comment"># Click Simulation -> SYN Flood</span>
+<span class="comment"># Python detects volume spike and blocks source IP</span>
+[<span class="string">INFO</span>] Alert Triggered: High rate of malformed SYN requests detected.
+[<span class="string">ACTION</span>] IP 192.168.1.105 added to drop rule.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS TAB -->
+<div id="tab-about" class="tab-content">
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Detection Methods</div>
+      <div style="font-size:14px;line-height:1.8;color:var(--text)">
+        <p style="margin-bottom:16px"><strong style="color:var(--accent)">Signature-Based Detection</strong><br>
+        Compares network packets against a database of known attack signatures (like Snort rules). Fast and accurate for known threats but misses zero-day attacks.</p>
+        <p style="margin-bottom:16px"><strong style="color:var(--accent3)">Anomaly-Based Detection</strong><br>
+        Machine learning (Isolation Forests) builds a baseline of "normal" traffic. Anything statistically deviating triggers an alert. Catches novel attacks.</p>
+        <p><strong style="color:var(--accent4)">Hybrid Architecture</strong><br>
+        NetGuard approach combines both: ML anomaly scoring + Threat Intel rule-based signatures for maximum coverage with minimal false positives.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Attack Categories Handled</div>
+      <div id="attackCats" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-family:var(--mono);font-size:12px;">
+        <div style="border:1px solid var(--border);padding:12px;background:var(--surface2)">
+          <div style="color:var(--accent2);margin-bottom:6px">◆ DoS/DDoS</div>
+          <div style="color:var(--text-dim)">SYN Flood, UDP Flood, Smurf, Ping of Death</div>
+        </div>
+        <div style="border:1px solid var(--border);padding:12px;background:var(--surface2)">
+          <div style="color:var(--accent3);margin-bottom:6px">◆ Probe/Scan</div>
+          <div style="color:var(--text-dim)">Port Scan, IP Sweep, Nmap, Satan</div>
+        </div>
+        <div style="border:1px solid var(--border);padding:12px;background:var(--surface2)">
+          <div style="color:var(--accent);margin-bottom:6px">◆ R2L</div>
+          <div style="color:var(--text-dim)">Brute Force, FTP-write, PHF</div>
+        </div>
+        <div style="border:1px solid var(--border);padding:12px;background:var(--surface2)">
+          <div style="color:#00d4ff;margin-bottom:6px">◆ C2 / Beacon</div>
+          <div style="color:var(--text-dim)">Botnet callbacks, Data Exfil activity</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">System Pipeline</div>
+    <div style="display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:wrap;padding:20px 0;">
+      <div style="text-align:center;padding:16px;">
+        <div style="background:var(--surface2);border:1px solid var(--accent);padding:16px 20px;font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:1px;">Network Interface</div>
+        <div style="color:var(--text-dim);font-size:10px;margin-top:6px">Flask Endpoint / Scapy</div>
+      </div>
+      <div style="color:var(--accent);font-size:20px;padding:0 8px">→</div>
+      <div style="text-align:center;padding:16px;">
+        <div style="background:var(--surface2);border:1px solid var(--accent3);padding:16px 20px;font-family:var(--mono);font-size:12px;color:var(--accent3);letter-spacing:1px;">Packet Capture</div>
+        <div style="color:var(--text-dim);font-size:10px;margin-top:6px">Sniffer Thread</div>
+      </div>
+      <div style="color:var(--accent);font-size:20px;padding:0 8px">→</div>
+      <div style="text-align:center;padding:16px;">
+        <div style="background:var(--surface2);border:1px solid var(--accent4);padding:16px 20px;font-family:var(--mono);font-size:12px;color:var(--accent4);letter-spacing:1px;">Feature Predictor</div>
+        <div style="color:var(--text-dim);font-size:10px;margin-top:6px">Pandas DataFrame</div>
+      </div>
+      <div style="color:var(--accent);font-size:20px;padding:0 8px">→</div>
+      <div style="text-align:center;padding:16px;">
+        <div style="background:var(--surface2);border:1px solid #00d4ff;padding:16px 20px;font-family:var(--mono);font-size:12px;color:#00d4ff;letter-spacing:1px;">ML Classifier</div>
+        <div style="color:var(--text-dim);font-size:10px;margin-top:6px">Scikit-Learn Model</div>
+      </div>
+      <div style="color:var(--accent);font-size:20px;padding:0 8px">→</div>
+      <div style="text-align:center;padding:16px;">
+        <div style="background:var(--surface2);border:1px solid var(--accent2);padding:16px 20px;font-family:var(--mono);font-size:12px;color:var(--accent2);letter-spacing:1px;">Alert Engine</div>
+        <div style="color:var(--text-dim);font-size:10px;margin-top:6px">Database Logs</div>
+      </div>
+      <div style="color:var(--accent);font-size:20px;padding:0 8px">→</div>
+      <div style="text-align:center;padding:16px;">
+        <div style="background:var(--surface2);border:1px solid var(--accent);padding:16px 20px;font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:1px;">Web Dashboard</div>
+        <div style="color:var(--text-dim);font-size:10px;margin-top:6px">Flask + Socket.IO</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

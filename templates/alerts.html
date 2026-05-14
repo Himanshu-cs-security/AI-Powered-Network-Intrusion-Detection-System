@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+{% block page_title %}
+  <span>Alert Management</span>
+  <span class="page-subtitle">{{ total }} alerts total</span>
+{% endblock %}
+
+{% block content %}
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+  <div class="filter-group">
+    <a href="{{ url_for('alerts_page') }}" class="filter-btn {% if not severity_filter %}active{% endif %}">All ({{ counts.total }})</a>
+    <a href="{{ url_for('alerts_page', severity='CRITICAL') }}" class="filter-btn critical {% if severity_filter=='CRITICAL' %}active{% endif %}">Critical ({{ counts.critical }})</a>
+    <a href="{{ url_for('alerts_page', severity='HIGH') }}" class="filter-btn high {% if severity_filter=='HIGH' %}active{% endif %}">High ({{ counts.high }})</a>
+    <a href="{{ url_for('alerts_page', severity='MEDIUM') }}" class="filter-btn medium {% if severity_filter=='MEDIUM' %}active{% endif %}">Medium ({{ counts.medium }})</a>
+    <a href="{{ url_for('alerts_page', severity='LOW') }}" class="filter-btn low {% if severity_filter=='LOW' %}active{% endif %}">Low ({{ counts.low }})</a>
+  </div>
+  <div class="filter-actions">
+    <input class="search-input" type="text" id="search-input" placeholder="Search alerts..." />
+    <a href="/api/alerts/export" class="btn btn-secondary" id="export-btn">⬇ Export CSV</a>
+  </div>
+</div>
+
+<!-- Alerts Table -->
+<div class="table-card">
+  <table class="data-table" id="alerts-table">
+    <thead>
+      <tr>
+        <th>Severity</th>
+        <th>Attack Type</th>
+        <th>Source IP</th>
+        <th>Destination IP</th>
+        <th>Protocol</th>
+        <th>Confidence</th>
+        <th>Timestamp</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="alerts-tbody">
+      {% for alert in alerts %}
+      <tr class="alert-row" data-id="{{ alert.id }}" data-type="{{ alert.attack_type }}" data-src="{{ alert.src_ip }}">
+        <td>
+          <span class="severity-badge {{ alert.severity | lower }}">{{ alert.severity }}</span>
+        </td>
+        <td class="font-mono text-sm">{{ alert.attack_type }}</td>
+        <td class="font-mono text-cyan">{{ alert.src_ip }}</td>
+        <td class="font-mono">{{ alert.dst_ip }}</td>
+        <td>
+          <span class="proto-badge {{ alert.protocol | lower }}">{{ alert.protocol }}</span>
+        </td>
+        <td>
+          <div class="conf-bar-wrap">
+            <div class="conf-bar" style="width: {{ (alert.confidence*100)|int }}%"></div>
+            <span>{{ "%.0f"|format(alert.confidence*100) }}%</span>
+          </div>
+        </td>
+        <td class="text-muted font-mono text-sm">{{ alert.timestamp[:19] | replace('T',' ') }}</td>
+        <td>
+          {% if alert.resolved %}
+            <span class="status-chip resolved">Resolved</span>
+          {% elif alert.acknowledged %}
+            <span class="status-chip acked">Acked</span>
+          {% else %}
+            <span class="status-chip new">New</span>
+          {% endif %}
+        </td>
+        <td>
+          <div class="action-btns">
+            <button class="action-btn ack-btn" title="Acknowledge" onclick="ackAlert({{ alert.id }}, this)">✓</button>
+            <button class="action-btn del-btn" title="Delete" onclick="delAlert({{ alert.id }}, this)">✕</button>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="9" class="empty-row">
+          <div class="empty-state">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+            <p>No alerts found</p>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Pagination -->
+{% if total_pages > 1 %}
+<div class="pagination">
+  {% if page > 1 %}
+    <a href="{{ url_for('alerts_page', page=page-1, severity=severity_filter) }}" class="page-btn">← Prev</a>
+  {% endif %}
+  {% for p in range(1, total_pages+1) %}
+    <a href="{{ url_for('alerts_page', page=p, severity=severity_filter) }}" class="page-btn {% if p==page %}active{% endif %}">{{ p }}</a>
+  {% endfor %}
+  {% if page < total_pages %}
+    <a href="{{ url_for('alerts_page', page=page+1, severity=severity_filter) }}" class="page-btn">Next →</a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/alerts.js') }}"></script>
+{% endblock %}

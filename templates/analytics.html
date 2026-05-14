@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block page_title %}
+  <span>ML Analytics</span>
+  <span class="page-subtitle">Model performance & threat trends</span>
+{% endblock %}
+
+{% block content %}
+
+<!-- Model Metric Cards -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-icon kpi-blue">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+      </svg>
+    </div>
+    <div class="kpi-content">
+      <div class="kpi-value" id="metric-accuracy">
+        {% if metrics.accuracy %}{{ "%.2f"|format(metrics.accuracy*100) }}%{% else %}—{% endif %}
+      </div>
+      <div class="kpi-label">Accuracy</div>
+      <div class="kpi-sub">On test fold</div>
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-icon kpi-purple">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M8.56 2.75c4.37 6.03 6.02 9.42 8.03 17.72m2.54-15.38c-3.72 4.35-8.94 5.66-16.88 5.85m19.5 1.9c-3.5-.93-6.63-.82-8.94 0-2.58.92-5.01 2.86-7.44 6.32"/>
+      </svg>
+    </div>
+    <div class="kpi-content">
+      <div class="kpi-value" id="metric-f1">
+        {% if metrics.f1_score %}{{ "%.2f"|format(metrics.f1_score*100) }}%{% else %}—{% endif %}
+      </div>
+      <div class="kpi-label">F1 Score</div>
+      <div class="kpi-sub">Weighted average</div>
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-icon kpi-orange">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
+        <polyline points="22 4 12 14.01 9 11.01"/>
+      </svg>
+    </div>
+    <div class="kpi-content">
+      <div class="kpi-value" id="metric-precision">
+        {% if metrics.precision %}{{ "%.2f"|format(metrics.precision*100) }}%{% else %}—{% endif %}
+      </div>
+      <div class="kpi-label">Precision</div>
+      <div class="kpi-sub">Weighted average</div>
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-icon kpi-green">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+        <line x1="6" y1="20" x2="6" y2="14"/>
+      </svg>
+    </div>
+    <div class="kpi-content">
+      <div class="kpi-value" id="metric-recall">
+        {% if metrics.recall %}{{ "%.2f"|format(metrics.recall*100) }}%{% else %}—{% endif %}
+      </div>
+      <div class="kpi-label">Recall</div>
+      <div class="kpi-sub">Weighted average</div>
+    </div>
+  </div>
+</div>
+
+{% if not metrics.accuracy %}
+<div class="info-banner">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+  </svg>
+  No trained model found. Run <code>python train_model.py</code> to train the AI detection engine and populate these metrics.
+</div>
+{% endif %}
+
+<!-- Charts Row -->
+<div class="charts-grid">
+  <!-- 7-day Alert Trend -->
+  <div class="chart-card large">
+    <div class="chart-header">
+      <div>
+        <h3 class="chart-title">Alert Trend — Last 7 Days</h3>
+        <p class="chart-subtitle">Daily alert counts by severity</p>
+      </div>
+    </div>
+    <div class="chart-body">
+      <canvas id="trendChart" height="100"></canvas>
+    </div>
+  </div>
+
+  <!-- Model Info -->
+  <div class="chart-card">
+    <div class="chart-header">
+      <h3 class="chart-title">Model Details</h3>
+    </div>
+    <div class="model-info">
+      <div class="info-row">
+        <span class="info-key">Model</span>
+        <span class="info-val">RF + Isolation Forest</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">Classes</span>
+        <span class="info-val">7 attack types</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">RF Trees</span>
+        <span class="info-val">150 estimators</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">IF Trees</span>
+        <span class="info-val">200 estimators</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">Train Size</span>
+        <span class="info-val">{{ metrics.train_size | default('—') }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">Test Size</span>
+        <span class="info-val">{{ metrics.test_size | default('—') }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">AUC-ROC</span>
+        <span class="info-val">
+          {% if metrics.auc_roc %}{{ "%.4f"|format(metrics.auc_roc) }}{% else %}—{% endif %}
+        </span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">Last Trained</span>
+        <span class="info-val text-sm">{{ metrics.timestamp[:10] if metrics.timestamp else '—' }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Alert Distribution -->
+<div class="chart-card">
+  <div class="chart-header">
+    <h3 class="chart-title">Live Alert Distribution</h3>
+    <p class="chart-subtitle" style="margin-top:0.2rem">By severity, all time</p>
+  </div>
+  <div class="sev-dist-grid">
+    {% set total_sev = (counts.critical + counts.high + counts.medium + counts.low) | default(1) %}
+    <div class="sev-dist-item">
+      <div class="sev-ring critical">
+        <svg viewBox="0 0 36 36" class="ring-svg">
+          <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+          <path class="ring-fill critical" stroke-dasharray="{{ [(counts.critical / total_sev * 100)|int, 100]|min }}, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+        </svg>
+        <span class="ring-label">{{ counts.critical }}</span>
+      </div>
+      <span class="sev-dist-name critical">CRITICAL</span>
+    </div>
+    <div class="sev-dist-item">
+      <div class="sev-ring high">
+        <svg viewBox="0 0 36 36" class="ring-svg">
+          <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+          <path class="ring-fill high" stroke-dasharray="{{ [(counts.high / total_sev * 100)|int, 100]|min }}, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+        </svg>
+        <span class="ring-label">{{ counts.high }}</span>
+      </div>
+      <span class="sev-dist-name high">HIGH</span>
+    </div>
+    <div class="sev-dist-item">
+      <div class="sev-ring medium">
+        <svg viewBox="0 0 36 36" class="ring-svg">
+          <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+          <path class="ring-fill medium" stroke-dasharray="{{ [(counts.medium / total_sev * 100)|int, 100]|min }}, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+        </svg>
+        <span class="ring-label">{{ counts.medium }}</span>
+      </div>
+      <span class="sev-dist-name medium">MEDIUM</span>
+    </div>
+    <div class="sev-dist-item">
+      <div class="sev-ring low">
+        <svg viewBox="0 0 36 36" class="ring-svg">
+          <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+          <path class="ring-fill low" stroke-dasharray="{{ [(counts.low / total_sev * 100)|int, 100]|min }}, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+        </svg>
+        <span class="ring-label">{{ counts.low }}</span>
+      </div>
+      <span class="sev-dist-name low">LOW</span>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// ── Alert Trend Chart ───────────────────────────────────────────────────────────
+const trendData = {{ trend | tojson }};
+const days = [...new Set(trendData.map(r => r.day))].sort();
+const severities = ['CRITICAL','HIGH','MEDIUM','LOW'];
+const sevColors = {'CRITICAL':'#ff4757','HIGH':'#ff6b35','MEDIUM':'#ffa502','LOW':'#2ed573'};
+
+const datasets = severities.map(sev => ({
+  label: sev,
+  data: days.map(d => {
+    const row = trendData.find(r => r.day===d && r.severity===sev);
+    return row ? row.count : 0;
+  }),
+  backgroundColor: sevColors[sev] + '99',
+  borderColor: sevColors[sev],
+  borderWidth: 1, borderRadius: 4,
+}));
+
+const ctx = document.getElementById('trendChart').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: { labels: days.length ? days : ['No data'], datasets: days.length ? datasets : [] },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#94a3b8', font: { size: 11 } } } },
+    scales: {
+      x: { stacked: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b' } },
+      y: { stacked: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b' }, beginAtZero: true },
+    }
+  }
+});
+</script>
+{% endblock %}
